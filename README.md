@@ -193,11 +193,6 @@ node server.js
 
 <hr>
 
-<h2>📜 License</h2>
-
-<p>MIT License</p>
-
-<hr>
 
 <div align="center">
 
