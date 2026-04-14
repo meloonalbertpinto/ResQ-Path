@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambulance Tactical Dashboard</title>
+    
+    <!-- Leaflet & CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+
+        #map { height: 100vh; width: 100%; z-index: 0; }
+        .sidebar { transition: transform 0.3s ease-in-out; }
+        .sidebar.closed { transform: translateX(-100%); }
+
+        /* HUD Glass Effect */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Police Icon Pulse */
+        @keyframes pulse-blue {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+        .police-marker {
+            animation: pulse-blue 2s infinite;
+            border-radius: 50%;
+        }
+
+        /* Virtual Phone Animation */
+        .virtual-phone {
+            transition: bottom 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            bottom: -800px; /* Hidden state */
+        }
+        .virtual-phone.active {
+            bottom: 20px; /* Visible state */
+        }
+
+        .font-digital { font-family: 'JetBrains Mono', monospace; }
+        .scroll-hide::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-gray-100 overflow-hidden flex font-sans">
+
+    <!-- Left Sidebar -->
+    <div id="sidebar" class="sidebar w-96 h-screen bg-white shadow-2xl z-20 flex flex-col border-r border-gray-200 absolute md:relative">
+        
+        <!-- Header -->
+        <div class="bg-slate-900 p-5 text-white shadow-md">
+            <div class="flex justify-between items-center">
+                <h2 class="font-bold text-lg text-red-500 uppercase tracking-wider flex items-center">
+                    <i class="fas fa-satellite-dish mr-2 animate-pulse"></i> Mission Control
+                </h2>
+                <div class="text-[10px] bg-slate-800 px-2 py-1 rounded border border-slate-700 text-green-400">
+                    LIVE
+                </div>
+            </div>
+            <p class="text-xs text-slate-400 mt-1" id="driverInfo">System Initializing...</p>
+        </div>
+
+        <!-- Scrollable Form Area -->
+        <div class="p-6 flex-1 overflow-y-auto scroll-hide relative">
+            
+            <form id="tripForm" class="space-y-5">
+                <!-- Location Inputs -->
+                <div class="space-y-4">
+                    <div class="relative group">
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1 tracking-wider">Source Point</label>
+                        <div class="absolute left-3 top-8 text-blue-500"><i class="fas fa-map-marker-alt"></i></div>
+                        <select id="sourceLocation" class="w-full pl-10 p-3 border border-gray-200 rounded-lg bg-gray-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition text-sm font-semibold text-gray-700 appearance-none">
+                            <option value="" disabled selected>Select Pick-up Zone</option>
+                            <option value="12.9716,77.5946">Majestic Bus Stand (Central)</option>
+                            <option value="12.9250,77.5897">Jayanagar 4th Block (South)</option>
+                            <option value="12.9982,77.5530">Malleshwaram Grounds (North)</option>
+                            <option value="12.9081,77.6476">HSR Layout Sector 1 (SE)</option>
+                            <option value="12.9606,77.6416">Indiranagar 100ft Rd (East)</option>
+                        </select>
+                    </div>
+
+                    <div class="relative group">
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1 tracking-wider">Destination</label>
+                        <div class="absolute left-3 top-8 text-red-500"><i class="fas fa-hospital"></i></div>
+                        <select id="hospitalSelect" onchange="highlightHospital()" class="w-full pl-10 p-3 border border-gray-200 rounded-lg bg-gray-50 focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none transition text-sm font-semibold text-gray-700 appearance-none">
+                            <option value="" disabled selected>Select Hospital</option>
+                            <option value="0">City General Hospital</option>
+                            <option value="1">Apollo Speciality</option>
+                            <option value="2">Fortis Healthcare</option>
+                            <option value="3">Manipal Hospital</option>
+                            <option value="4">Narayana Health</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Priority Selector -->
+                <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase mb-3 tracking-wider">Patient Status</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer relative">
+                            <input type="radio" name="condition" value="Critical" class="peer sr-only">
+                            <div class="p-3 border-2 border-transparent bg-white rounded-lg text-center shadow-sm peer-checked:border-red-500 peer-checked:shadow-md transition duration-200">
+                                <i class="fas fa-heart-pulse text-red-500 mb-1 text-lg"></i>
+                                <div class="text-xs font-bold text-gray-700">CRITICAL</div>
+                            </div>
+                            <div class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full opacity-0 peer-checked:opacity-100"></div>
+                        </label>
+                        <label class="cursor-pointer relative">
+                            <input type="radio" name="condition" value="Stable" class="peer sr-only">
+                            <div class="p-3 border-2 border-transparent bg-white rounded-lg text-center shadow-sm peer-checked:border-green-500 peer-checked:shadow-md transition duration-200">
+                                <i class="fas fa-user-shield text-green-500 mb-1 text-lg"></i>
+                                <div class="text-xs font-bold text-gray-700">STABLE</div>
+                            </div>
+                            <div class="absolute top-2 right-2 w-2 h-2 bg-green-500 rounded-full opacity-0 peer-checked:opacity-100"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primary Action -->
+                <button type="submit" id="planRouteBtn" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-1 flex items-center justify-center group">
+                    <span>CALCULATE ROUTE</span>
+                    <i class="fas fa-chevron-right ml-2 group-hover:translate-x-1 transition"></i>
+                </button>
+
+                <!-- Secondary Action (Simulation) -->
+                <button type="button" id="startSimBtn" onclick="startSimulation()" class="hidden w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-red-500/30 transition animate-pulse flex items-center justify-center">
+                    <i class="fas fa-siren-on mr-2"></i> START EMERGENCY RUN
+                </button>
+                
+                <!-- Police Status Panel (Shows after route) -->
+                <div id="policePanel" class="hidden mt-4 bg-blue-50 border border-blue-100 rounded-lg p-3">
+                    <h4 class="text-xs font-bold text-blue-800 uppercase mb-2">Deployed Units</h4>
+                    <ul id="policeList" class="space-y-2 text-xs text-blue-700">
+                        <!-- Dynamic List -->
+                    </ul>
+                </div>
+
+            </form>
+        </div>
+        
+        <!-- Bottom Reset & Logout Section -->
+        <div class="p-4 bg-gray-50 border-t border-gray-200">
+            <!-- Reset Button -->
+            <button onclick="resetDashboard()" class="w-full py-2 px-4 bg-white border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-100 hover:text-red-500 hover:border-red-200 transition text-xs font-bold flex items-center justify-center mb-2">
+                <i class="fas fa-rotate-left mr-2"></i> RESET SYSTEM
+            </button>
+
+            <!-- NEW: Logout Button -->
+            <button onclick="logout()" class="w-full py-2 px-4 bg-red-600 border border-red-700 text-white rounded-lg hover:bg-red-700 transition text-xs font-bold flex items-center justify-center shadow-sm">
+                <i class="fas fa-sign-out-alt mr-2"></i> END SHIFT (LOGOUT)
+            </button>
+
+            <div class="mt-3 flex justify-between items-center text-[10px] text-gray-400">
+                <span><i class="fas fa-shield-alt mr-1"></i>Secure Connection</span>
+                <span>v3.0.1</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map Area -->
+    <div class="flex-1 relative overflow-hidden">
+        <div id="map"></div>
+
+        <!-- HUD (Heads Up Display - Top Right) -->
+        <div id="hud" class="hidden absolute top-5 right-5 z-[1000] glass-panel rounded-2xl p-5 w-72 transform transition-all duration-500 translate-y-[-20px] opacity-0">
+            <div class="flex justify-between items-center border-b border-gray-300 pb-3 mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
+                    <span class="text-xs font-bold text-gray-600 tracking-widest">LIVE TELEMETRY</span>
+                </div>
+                <span id="statusBadge" class="text-[10px] font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded border border-green-200">EN ROUTE</span>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-4 mb-4">
+                <div class="col-span-1 flex flex-col items-center justify-center border-r border-gray-200">
+                    <div class="relative w-14 h-14 border-4 border-gray-200 rounded-full flex items-center justify-center bg-white shadow-inner">
+                        <span class="absolute text-[8px] font-bold top-1 text-gray-400">N</span>
+                        <i id="compass-arrow" class="fas fa-location-arrow text-blue-600 text-xl transition-transform duration-700"></i>
+                    </div>
+                </div>
+
+                <div class="col-span-2 space-y-3 pl-2">
+                    <div class="flex justify-between items-baseline">
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">Speed</span>
+                        <span class="text-2xl font-black text-slate-800 font-mono">72<span class="text-xs text-gray-400 ml-1 font-sans">km/h</span></span>
+                    </div>
+                    <div class="flex justify-between items-baseline">
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">Dist.</span>
+                        <span id="distDisplay" class="text-lg font-bold text-slate-800 font-mono">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 rounded-xl p-3 text-white flex justify-between items-center shadow-lg">
+                <span class="text-xs font-bold text-slate-400">ETA</span>
+                <span id="timeDisplay" class="text-xl font-mono font-bold text-yellow-400">--:--</span>
+            </div>
+        </div>
+
+        <!-- TRAFFIC DENSITY PANEL (Bottom Right) -->
+        <div id="trafficPanel" class="hidden absolute bottom-5 right-5 z-[1000] glass-panel rounded-2xl p-4 w-64 transform transition-all duration-500 translate-y-[20px] opacity-0">
+            <!-- Time & Date Header -->
+            <div class="border-b border-gray-300 pb-2 mb-3">
+                <div id="liveClock" class="text-xl font-black text-gray-800 font-digital tracking-wide">00:00:00</div>
+                <div id="liveDate" class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">LOADING DATE...</div>
+            </div>
+
+            <!-- Vehicle Counts -->
+            <div class="space-y-3">
+                <h4 class="text-[10px] font-bold text-gray-400 uppercase mb-1">Estimated Route Density</h4>
+                
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-gray-600">
+                        <i class="fas fa-motorcycle w-5 text-center"></i>
+                        <span class="text-xs font-semibold">2-Wheelers</span>
+                    </div>
+                    <span id="countBike" class="text-sm font-mono font-bold text-slate-800">0</span>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-gray-600">
+                        <i class="fas fa-car w-5 text-center"></i>
+                        <span class="text-xs font-semibold">LMV / Cars</span>
+                    </div>
+                    <span id="countCar" class="text-sm font-mono font-bold text-slate-800">0</span>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-gray-600">
+                        <i class="fas fa-truck w-5 text-center"></i>
+                        <span class="text-xs font-semibold">Heavy</span>
+                    </div>
+                    <span id="countTruck" class="text-sm font-mono font-bold text-slate-800">0</span>
+                </div>
+
+                <div class="mt-2 pt-2 border-t border-gray-300 flex justify-between items-center">
+                    <span class="text-xs font-bold text-blue-600 uppercase">Total Density</span>
+                    <span id="countTotal" class="text-lg font-black text-blue-700 font-mono">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIRTUAL PHONE SIMULATOR (Bottom Left) -->
+        <div id="phone-simulator" class="virtual-phone absolute left-10 z-[2000] w-[280px] h-[500px] bg-black rounded-[40px] border-8 border-gray-800 shadow-2xl flex flex-col overflow-hidden ring-4 ring-black/20">
+            <!-- Dynamic Island -->
+            <div class="h-6 w-24 bg-black absolute top-2 left-1/2 transform -translate-x-1/2 rounded-full z-20"></div>
+            
+            <!-- Screen Content -->
+            <div class="flex-1 bg-gradient-to-br from-blue-500 to-purple-600 relative p-4 text-white">
+                <!-- Clock -->
+                <div class="text-center mt-8 mb-4">
+                    <div class="text-5xl font-thin tracking-tighter" id="phone-clock">10:41</div>
+                    <div class="text-xs font-medium opacity-80">Wednesday, 7 Oct</div>
+                </div>
+
+                <!-- Notification Card -->
+                <div class="bg-white/20 backdrop-blur-xl rounded-2xl p-4 border border-white/30 shadow-lg transform transition-all duration-300 scale-95" id="notif-card">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 bg-red-500 rounded flex items-center justify-center">
+                                <i class="fas fa-ambulance text-xs"></i>
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-wide">Smart City Alert</span>
+                        </div>
+                        <span class="text-[10px] opacity-70">now</span>
+                    </div>
+                    
+                    <div class="mb-2">
+                        <h3 class="font-bold text-sm" id="alert-title">Emergency Vehicle</h3>
+                        <p class="text-xs opacity-90 leading-relaxed" id="alert-body">
+                            Approaching Junction. Clear Green Corridor immediately.
+                        </p>
+                    </div>
+
+                    <!-- Officer Badge ID -->
+                    <div class="mt-3 pt-2 border-t border-white/20 flex justify-between items-center">
+                        <span class="text-[10px] font-mono opacity-60">ID: <span id="alert-batch-id">---</span></span>
+                        <span class="text-[10px] font-mono opacity-60" id="alert-phone-display">...</span>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="absolute bottom-2 left-0 w-full text-center">
+                    <div class="w-1/2 h-1 bg-white/50 rounded-full mx-auto"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // --- Configuration ---
+        const driverId = localStorage.getItem('driverId');
+        if (!driverId) window.location.href = 'index.html';
+        document.getElementById('driverInfo').innerHTML = `<span class="text-green-400">●</span> Operator ID: #${driverId}`;
+
+        // --- Clock Logic ---
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: false });
+            document.getElementById('liveClock').innerText = timeStr;
+            document.getElementById('phone-clock').innerText = now.getHours() + ":" + (now.getMinutes()<10?'0':'') + now.getMinutes();
+
+            const dateOptions = { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' };
+            document.getElementById('liveDate').innerText = now.toLocaleDateString('en-US', dateOptions);
+        }
+        setInterval(updateClock, 1000);
+        updateClock(); 
+
+        // --- Map Setup ---
+        const map = L.map('map', { zoomControl: false }).setView([12.9716, 77.5946], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        // --- State ---
+        let routeCoordinates = [];
+        let simulationInterval = null;
+        let movingMarker = null;
+        let currentTripId = null;
+        let activePoliceUnits = []; 
+        let policeMarkersLayers = [];
+
+        // --- Icons ---
+        const createIcon = (emoji, bg, border) => L.divIcon({
+            html: `<div style="background:${bg}; border:2px solid ${border}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 6px rgba(0,0,0,0.3); font-size:20px;">${emoji}</div>`,
+            className: 'custom-map-icon', iconSize: [36, 36], popupAnchor: [0, -18]
+        });
+
+        // --- Hospitals ---
+        const hospitals = [
+            { name: "City General Hospital", lat: 12.9716, lng: 77.5946 },
+            { name: "Apollo Speciality", lat: 12.9250, lng: 77.5897 },
+            { name: "Fortis Healthcare", lat: 12.8950, lng: 77.5980 },
+            { name: "Manipal Hospital", lat: 12.9592, lng: 77.6499 },
+            { name: "Narayana Health", lat: 12.8073, lng: 77.6970 }
+        ];
+
+        hospitals.forEach((h, i) => {
+            L.marker([h.lat, h.lng], {icon: createIcon('🏥', '#ffffff', '#ef4444')})
+             .addTo(map).bindPopup(`<b class="text-red-600">${h.name}</b><br>Emergency Ward`);
+        });
+
+        // --- Core Logic ---
+        document.getElementById('tripForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const sourceStr = document.getElementById('sourceLocation').value;
+            const hospIdx = document.getElementById('hospitalSelect').value;
+            const condition = document.querySelector('input[name="condition"]:checked')?.value;
+
+            if(!sourceStr || !hospIdx || !condition) return alert("Please complete mission parameters.");
+
+            const [sLat, sLng] = sourceStr.split(',');
+            const hosp = hospitals[hospIdx];
+
+            // 1. Backend Log
+            const res = await fetch('/api/start-trip', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ driverId, source: sourceStr, hospital: hosp.name, condition })
+            });
+            const data = await res.json();
+            currentTripId = data.tripId;
+
+            // 2. Route Calc (OSRM)
+            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${sLng},${sLat};${hosp.lng},${hosp.lat}?overview=full&geometries=geojson`;
+            const routeRes = await fetch(osrmUrl);
+            const routeJson = await routeRes.json();
+
+            if(!routeJson.routes.length) return alert("Route calculation failed.");
+
+            // 3. Visualization
+            const geometry = routeJson.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+            routeCoordinates = geometry;
+            
+            map.eachLayer(l => { if(l instanceof L.Polyline && !l instanceof L.Marker) map.removeLayer(l); });
+            const polyline = L.polyline(geometry, { color: '#2563eb', weight: 8, opacity: 0.8 }).addTo(map);
+            map.fitBounds(polyline.getBounds(), { padding: [80, 80] });
+
+            if(movingMarker) map.removeLayer(movingMarker);
+            movingMarker = L.marker(geometry[0], {icon: createIcon('🚑', '#22c55e', '#ffffff'), zIndexOffset: 1000}).addTo(map);
+
+            // 4. Deploy Features
+            deployPoliceUnits(geometry);
+            generateTrafficStats(geometry.length); 
+
+            // UI Switch
+            document.getElementById('planRouteBtn').classList.add('hidden');
+            document.getElementById('startSimBtn').classList.remove('hidden');
+            document.getElementById('sourceLocation').disabled = true;
+            document.getElementById('hospitalSelect').disabled = true;
+        });
+
+        // --- Generate Dummy Traffic Data ---
+        function generateTrafficStats(routeDistancePoints) {
+            const panel = document.getElementById('trafficPanel');
+            panel.classList.remove('hidden');
+            setTimeout(() => { panel.classList.remove('translate-y-[20px]', 'opacity-0'); }, 200);
+
+            const factor = Math.floor(routeDistancePoints / 2); 
+            const bikes = Math.floor((factor * 1.5) + (Math.random() * 50));
+            const cars = Math.floor(factor + (Math.random() * 30));
+            const heavy = Math.floor((factor * 0.2) + (Math.random() * 10));
+            const total = bikes + cars + heavy;
+
+            animateValue("countBike", 0, bikes, 1000);
+            animateValue("countCar", 0, cars, 1000);
+            animateValue("countTruck", 0, heavy, 1000);
+            animateValue("countTotal", 0, total, 1000);
+        }
+
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start) + start);
+                if (progress < 1) window.requestAnimationFrame(step);
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // --- Feature: Police Placement ---
+        function deployPoliceUnits(routePath) {
+            policeMarkersLayers.forEach(m => map.removeLayer(m));
+            policeMarkersLayers = [];
+            activePoliceUnits = [];
+            const listUI = document.getElementById('policeList');
+            listUI.innerHTML = '';
+            document.getElementById('policePanel').classList.remove('hidden');
+
+            const totalPoints = routePath.length;
+            const checkpoints = 4; 
+            const gap = Math.floor(totalPoints / (checkpoints + 1));
+
+            for(let i = 1; i <= checkpoints; i++) {
+                const index = i * gap;
+                const coord = routePath[index];
+                const batchId = `TP-${100 + i}`;
+                const phone = `+91 98${Math.floor(Math.random()*100000000)}`;
+
+                const policeUnit = { id: batchId, phone: phone, lat: coord[0], lng: coord[1], alerted: false };
+                activePoliceUnits.push(policeUnit);
+
+                const marker = L.marker(coord, { icon: createIcon('👮‍♂️', '#eff6ff', '#3b82f6') }).addTo(map);
+                marker.getElement().classList.add('police-marker');
+                marker.bindPopup(`<b class="text-blue-700">UNIT: ${batchId}</b>`);
+                policeMarkersLayers.push(marker);
+
+                listUI.innerHTML += `
+                    <li class="flex justify-between border-b border-blue-200 pb-1 items-center" id="list-${batchId}">
+                        <span><i class="fas fa-user-shield mr-1"></i> ${batchId}</span>
+                        <div class="flex items-center">
+                             <span class="font-mono mr-2">${phone}</span>
+                             <span id="status-${batchId}" class="w-2 h-2 rounded-full bg-gray-300"></span>
+                        </div>
+                    </li>
+                `;
+            }
+        }
+
+        // --- Simulation & Completion Logic ---
+        async function startSimulation() {
+            if(!currentTripId) return;
+            await fetch('/api/update-status', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ tripId: currentTripId, status: 'IN_PROGRESS' })
+            });
+
+            const hud = document.getElementById('hud');
+            hud.classList.remove('hidden');
+            setTimeout(() => { hud.classList.remove('translate-y-[-20px]', 'opacity-0'); }, 100);
+
+            const btn = document.getElementById('startSimBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> IN PROGRESS';
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            let index = 0;
+            const speed = 50; 
+
+            simulationInterval = setInterval(() => {
+                if(index >= routeCoordinates.length - 1) {
+                    clearInterval(simulationInterval);
+                    
+                    // --- MISSION COMPLETE LOGIC ---
+                    const trafficStats = {
+                        bikes: document.getElementById('countBike').innerText,
+                        cars: document.getElementById('countCar').innerText,
+                        trucks: document.getElementById('countTruck').innerText,
+                        total: document.getElementById('countTotal').innerText
+                    };
+                    
+                    // Save data for report
+                    localStorage.setItem('lastTripId', currentTripId);
+                    localStorage.setItem('reportTraffic', JSON.stringify(trafficStats));
+                    localStorage.setItem('reportPolice', JSON.stringify(activePoliceUnits));
+
+                    alert("MISSION ACCOMPLISHED. Generating Report...");
+                    window.location.href = 'report.html';
+                    return;
+                }
+                const curr = routeCoordinates[index];
+                const next = routeCoordinates[index + 1];
+                movingMarker.setLatLng(curr);
+                updateHUD(curr, next, routeCoordinates.length - index);
+                checkPoliceProximity(curr[0], curr[1]);
+                index++;
+            }, speed);
+        }
+
+        function checkPoliceProximity(ambLat, ambLng) {
+            const condition = document.querySelector('input[name="condition"]:checked')?.value;
+            activePoliceUnits.forEach(unit => {
+                if (unit.alerted) return; 
+                const dist = calculateDistance(ambLat, ambLng, unit.lat, unit.lng);
+                if (dist < 0.3) { 
+                    triggerVirtualPhone(unit, condition);
+                    unit.alerted = true; 
+                    document.getElementById(`status-${unit.id}`).classList.remove('bg-gray-300');
+                    document.getElementById(`status-${unit.id}`).classList.add('bg-green-500', 'animate-ping');
+                }
+            });
+        }
+
+        function triggerVirtualPhone(unit, condition) {
+            const phone = document.getElementById('phone-simulator');
+            const batchEl = document.getElementById('alert-batch-id');
+            const phoneEl = document.getElementById('alert-phone-display');
+            const titleEl = document.getElementById('alert-title');
+            const bodyEl = document.getElementById('alert-body');
+
+            batchEl.innerText = unit.id;
+            phoneEl.innerText = unit.phone;
+
+            if (condition === 'Critical') {
+                titleEl.innerText = "🚨 CRITICAL ALERT";
+                titleEl.className = "font-bold text-sm text-red-200";
+                bodyEl.innerText = "Ambulance carrying critical patient. ETA < 1 min. HALT ALL TRAFFIC.";
+            } else {
+                titleEl.innerText = "⚠️ ROUTINE TRANSPORT";
+                titleEl.className = "font-bold text-sm text-yellow-200";
+                bodyEl.innerText = "Ambulance approaching. Please clear right lane for green corridor.";
+            }
+
+            phone.classList.add('active');
+            L.circleMarker([unit.lat, unit.lng], { radius: 20, color: 'red', fillOpacity: 0.2 }).addTo(map);
+            setTimeout(() => { phone.classList.remove('active'); }, 4000);
+        }
+
+        function updateHUD(curr, next, remainingSteps) {
+            const distKm = (remainingSteps * 0.02).toFixed(1);
+            document.getElementById('distDisplay').innerText = `${distKm} km`;
+            const timeMins = Math.ceil(distKm * 0.9);
+            document.getElementById('timeDisplay').innerText = `${timeMins} min`;
+            
+            const startLatRad = curr[0] * (Math.PI / 180);
+            const startLngRad = curr[1] * (Math.PI / 180);
+            const destLatRad = next[0] * (Math.PI / 180);
+            const destLngRad = next[1] * (Math.PI / 180);
+            const y = Math.sin(destLngRad - startLngRad) * Math.cos(destLatRad);
+            const x = Math.cos(startLatRad) * Math.sin(destLatRad) - Math.sin(startLatRad) * Math.cos(destLatRad) * Math.cos(destLngRad - startLngRad);
+            let brng = Math.atan2(y, x) * (180 / Math.PI);
+            brng = (brng + 360) % 360;
+            document.getElementById('compass-arrow').style.transform = `rotate(${brng}deg)`;
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; 
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function resetDashboard() {
+            if(confirm("Reset System?")) window.location.reload();
+        }
+
+        // --- NEW: LOGOUT FUNCTION ---
+        function logout() {
+            if(confirm("End Shift and Logout?")) {
+                localStorage.clear();
+                window.location.href = 'index.html';
+            }
+        }
+
+        function highlightHospital() { /* Zoom logic */ }
+    </script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Report Summary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        .report-paper {
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .stamp {
+            transform: rotate(-12deg);
+            border: 4px double #16a34a;
+            color: #16a34a;
+            display: inline-block;
+            padding: 5px 15px;
+            font-weight: 900;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+            opacity: 0.8;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen py-10 px-4">
+
+    <div class="max-w-4xl mx-auto bg-white shadow-2xl rounded-sm overflow-hidden border border-gray-300">
+        
+        <div class="bg-slate-900 text-white p-6 flex justify-between items-center print:bg-white print:text-black">
+            <div>
+                <h1 class="text-2xl font-bold uppercase tracking-wider">Mission Summary Report</h1>
+                <p class="text-xs text-slate-400">Smart City Traffic Control System v3.0</p>
+            </div>
+            <div class="text-right">
+                <div class="text-xs text-slate-400 uppercase">Generated On</div>
+                <div class="font-mono text-lg font-bold" id="reportDate">--/--/----</div>
+                <div class="font-mono text-sm" id="reportTime">--:--</div>
+            </div>
+        </div>
+
+        <div class="bg-green-50 border-b border-green-100 p-4 flex justify-between items-center">
+            <div>
+                <span class="text-xs font-bold text-green-800 uppercase tracking-widest">Mission Status</span>
+                <div class="text-green-700 font-bold">SUCCESSFUL DELIVERY</div>
+            </div>
+            <div class="stamp">COMPLETED</div>
+        </div>
+
+        <div class="p-8 grid grid-cols-1 md:grid-cols-2 gap-8 report-paper">
+            
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 class="text-xs font-bold text-gray-400 uppercase mb-4 border-b pb-2"><i class="fas fa-id-card mr-2"></i>Operator Details</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-500">Driver Name</span>
+                        <span class="font-bold text-gray-800" id="repName">Loading...</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-500">Contact</span>
+                        <span class="font-bold text-gray-800" id="repPhone">Loading...</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-500">Vehicle ID</span>
+                        <span class="font-bold text-blue-700 bg-blue-50 px-2 rounded" id="repVehicle">Loading...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 class="text-xs font-bold text-gray-400 uppercase mb-4 border-b pb-2"><i class="fas fa-route mr-2"></i>Mission Profile</h3>
+                <div class="space-y-3">
+                    <div>
+                        <span class="text-xs text-gray-400 block">From (Source)</span>
+                        <span class="font-bold text-gray-800 text-sm truncate block" id="repSource">Loading...</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-400 block">To (Hospital)</span>
+                        <span class="font-bold text-red-700 text-lg block" id="repHospital">Loading...</span>
+                    </div>
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-sm text-gray-500">Patient Condition</span>
+                        <span class="font-bold text-xs px-2 py-1 rounded text-white bg-gray-400" id="repCondition">Checking...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 class="text-xs font-bold text-gray-400 uppercase mb-4 border-b pb-2"><i class="fas fa-chart-bar mr-2"></i>Route Analytics</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="text-center p-3 bg-gray-50 rounded">
+                        <div class="text-2xl font-black text-gray-800 font-mono" id="repTotalVehicles">0</div>
+                        <div class="text-[10px] uppercase font-bold text-gray-400">Total Density</div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs"><span>Bikes:</span> <span class="font-bold" id="repBikes">0</span></div>
+                        <div class="flex justify-between text-xs"><span>Cars:</span> <span class="font-bold" id="repCars">0</span></div>
+                        <div class="flex justify-between text-xs"><span>Heavy:</span> <span class="font-bold" id="repTrucks">0</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h3 class="text-xs font-bold text-gray-400 uppercase mb-4 border-b pb-2"><i class="fas fa-user-shield mr-2"></i>Police Units Deployed</h3>
+                <div class="overflow-y-auto max-h-32">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-gray-50 text-gray-500">
+                            <tr>
+                                <th class="p-2">Batch ID</th>
+                                <th class="p-2">Contact</th>
+                                <th class="p-2 text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="policeTableBody">
+                            <!-- JS will populate -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="bg-gray-50 p-6 flex justify-between items-center border-t border-gray-200">
+            <button onclick="window.print()" class="text-gray-600 hover:text-black font-bold text-sm flex items-center">
+                <i class="fas fa-print mr-2"></i> Print Record
+            </button>
+            
+            <button onclick="goToDashboard()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded shadow-lg transition transform hover:-translate-y-1">
+                RETURN TO MISSION CONTROL <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 1. Setup Time
+        const now = new Date();
+        document.getElementById('reportDate').innerText = now.toLocaleDateString();
+        document.getElementById('reportTime').innerText = now.toLocaleTimeString();
+
+        // 2. Fetch IDs
+        const tripId = localStorage.getItem('lastTripId');
+        
+        // Helper to format coords to text
+        function formatSource(source) {
+            if (!source) return "Unknown Location";
+            const mapNames = {
+                "12.9716,77.5946": "Majestic Bus Stand (Central)",
+                "12.9250,77.5897": "Jayanagar 4th Block (South)",
+                "12.9982,77.5530": "Malleshwaram Grounds (North)",
+                "12.9081,77.6476": "HSR Layout Sector 1 (SE)",
+                "12.9606,77.6416": "Indiranagar 100ft Rd (East)"
+            };
+            return mapNames[source] || source;
+        }
+
+        async function fetchTripData() {
+            if (!tripId) {
+                alert("No Mission Data Found. Please run a simulation first.");
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/trip-details/${tripId}`);
+                const tripData = await res.json();
+                
+                // ERROR CHECKING: If backend sent an error, don't try to read fields
+                if (tripData.error) {
+                    console.error("Backend Error:", tripData.error);
+                    document.getElementById('repSource').innerText = "Data Error";
+                    return;
+                }
+                
+                if (tripData) {
+                    document.getElementById('repSource').innerText = formatSource(tripData.source_location);
+                    document.getElementById('repHospital').innerText = tripData.hospital_name || "Unknown";
+                    document.getElementById('repName').innerText = tripData.driver_name || "Unknown";
+                    document.getElementById('repPhone').innerText = tripData.phone_number || "N/A";
+                    document.getElementById('repVehicle').innerText = tripData.vehicle_number || "N/A";
+                    
+                    const cond = document.getElementById('repCondition');
+                    if (tripData.patient_condition) {
+                        cond.innerText = tripData.patient_condition;
+                        cond.className = tripData.patient_condition === 'Critical' 
+                            ? "font-bold text-xs px-2 py-1 rounded text-white bg-red-600" 
+                            : "font-bold text-xs px-2 py-1 rounded text-white bg-green-600";
+                    } else {
+                         cond.innerText = "Unknown";
+                    }
+                }
+            } catch (e) {
+                console.error("Fetch Error:", e);
+                document.getElementById('repSource').innerText = "Connection Failed";
+            }
+        }
+        
+        // 3. Load LocalStorage Data (Traffic/Police)
+        const traffic = JSON.parse(localStorage.getItem('reportTraffic'));
+        if(traffic) {
+            document.getElementById('repTotalVehicles').innerText = traffic.total;
+            document.getElementById('repBikes').innerText = traffic.bikes;
+            document.getElementById('repCars').innerText = traffic.cars;
+            document.getElementById('repTrucks').innerText = traffic.trucks;
+        }
+
+        const policeUnits = JSON.parse(localStorage.getItem('reportPolice'));
+        const tbody = document.getElementById('policeTableBody');
+        
+        if(policeUnits && policeUnits.length > 0) {
+            policeUnits.forEach(unit => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-gray-100";
+                tr.innerHTML = `
+                    <td class="p-2 font-mono text-blue-600">${unit.id}</td>
+                    <td class="p-2 text-gray-600">${unit.phone}</td>
+                    <td class="p-2 text-right"><span class="text-xs text-green-600 bg-green-100 px-1 rounded">ALERTED</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } else {
+            tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-400">No Police Data Available</td></tr>';
+        }
+
+        // Run Logic
+        fetchTripData();
+
+        function goToDashboard() {
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+</html>
