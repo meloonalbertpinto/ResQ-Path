@@ -1,206 +1,202 @@
 <div align="center">
 
-🚑 ResQ-Path: Smart City Emergency Traffic Control System
+<h1>🚑 ResQ-Path</h1>
+<h3>Smart City Emergency Traffic Control System</h3>
 
-Silencing the Panic, Accelerating the Rescue.
+<p><b>Silencing the Panic, Accelerating the Rescue.</b></p>
 
-An end-to-end "Phygital" (IoT + Web) solution designed to eliminate ambulance delays and replace loud, panic-inducing sirens with silent, localized digital alerts.
+<p>
+An end-to-end <b>"Phygital" (IoT + Web)</b> solution designed to eliminate ambulance delays and replace loud sirens with <b>silent, localized digital alerts</b>.
+</p>
+
+<hr width="60%">
 
 </div>
 
-📖 Table of Contents
-
-About the Project
-
-Key Features
-
-System Architecture
-
-Tech Stack
-
-Hardware Setup (IoT)
-
-Getting Started
-
-Usage Flow
-
-Future Scope
-
-License
-
-🚨 About the Project
-
-In urban environments, the "Golden Hour" of emergency response is frequently lost to severe traffic gridlocks. Furthermore, traditional clearance methods—blasting 120dB+ sirens—induce panic, distress patients, and fail to provide targeted information to traffic police at upcoming junctions.
-
-ResQ-Path solves this by establishing an autonomous "Green Corridor".
-By utilizing Live GPS Routing (OSRM), proximity algorithms (Haversine), and real-world traffic telemetry via ESP32 hardware, the system predicts the ambulance's path and sends targeted, silent alerts to the mobile devices of traffic police stationed exactly on that route.
-
-✨ Key Features
-
-🗺️ Live Geospatial Routing: Integrates OpenStreetMap/OSRM to calculate the fastest path to targeted hospitals. Includes a bulletproof offline-fallback for guaranteed demo stability.
-
-📱 Smart Proximity Alerts: Continuously calculates the distance between the moving ambulance and deployed checkpoints, triggering simulated "Virtual Phone" alerts to clear specific lanes just-in-time.
-
-🔌 Real-Time IoT Telemetry: Connects an ESP32 microcontroller array via WebSockets (MQTT) to stream live vehicle classification data (Bikes, Cars, Heavy Vehicles) directly to the web dashboard.
-
-🗄️ SQL Mission Logging: Secure driver authentication and post-mission report generation stored persistently in an SQLite3 database.
-
-📄 Automated Post-Action Reports: Generates a printable, official "Mission Summary" integrating both database records and active simulation analytics.
-
-🏗️ System Architecture
-
-The Tactical Dashboard (Web): The command center for the ambulance driver to input patient status, select destination, and monitor live ETA/Heading via a glass-morphism HUD.
-
-The Backend (Node.js): Handles API requests, logs trips, registers drivers, and queries the database for reports.
-
-The Hardware Node (ESP32): Placed at traffic junctions, uses an array of IR sensors to classify passing vehicles by time-obstruction and publishes the density data via MQTT.
-
-🛠️ Tech Stack
-
-Frontend:
-
-HTML5, Vanilla JavaScript, CSS3
-
-Tailwind CSS (Utility-first styling)
-
-Leaflet.js (Interactive Maps)
-
-MQTT.js (WebSocket client)
-
-Backend:
-
-Node.js & Express.js
-
-SQLite3 (Relational Database)
-
-Hardware / IoT:
-
-ESP32 (WROOM-32)
-
-C++ (Arduino Framework)
-
-PubSubClient (MQTT Protocol via HiveMQ)
-
-U8g2lib (OLED Display Driver)
-
-🔌 Hardware Setup (IoT)
-
-The system includes a dedicated live-count hardware node mimicking a smart-city traffic monitor.
-
-Component
-
-Pin / Connection
-
-Description
-
-ESP32 Dev Board
-
-Main Brain
-
-Handles WiFi & MQTT publishing.
-
-IR Sensor (Left)
-
-GPIO 14
-
-Obstacle detection.
-
-IR Sensor (Middle)
-
-GPIO 27
-
-Primary timing mechanism for classification.
-
-IR Sensor (Right)
-
-GPIO 26
-
-Obstacle detection.
-
-1.3" OLED (SH1106)
-
-I2C (SDA 21, SCL 22)
-
-Local visual interface for raw data.
-
-Algorithm Note: Vehicles are classified dynamically based on sensor obstruction duration ($t < 500ms$ = 2-Wheeler, $500ms \le t < 1200ms$ = LMV, $t \ge 1200ms$ = Heavy).
-
-🚀 Getting Started
-
-Prerequisites
-
-Node.js (v14 or higher)
-
-npm (Node Package Manager)
-
-Arduino IDE (for ESP32 flashing)
-
-Installation
-
-Clone the repository:
-
-git clone [https://github.com/yourusername/ResQ-Path.git](https://github.com/yourusername/ResQ-Path.git)
+<h2>🚨 About the Project</h2>
+
+<p>
+In urban environments, the <b>"Golden Hour"</b> is often lost due to traffic congestion.
+Traditional sirens create panic, distress patients, and fail to notify the right people.
+</p>
+
+<p>
+<b>ResQ-Path</b> builds an intelligent <b>Green Corridor</b> using:
+</p>
+
+<ul>
+<li>📍 Live GPS Routing (OSRM)</li>
+<li>📐 Haversine Algorithms</li>
+<li>📡 ESP32 IoT Telemetry</li>
+</ul>
+
+<p>
+It predicts ambulance routes and sends <b>targeted alerts</b> to traffic police exactly where needed.
+</p>
+
+<hr>
+
+<h2>✨ Key Features</h2>
+
+<ul>
+<li><b>🗺️ Live Routing:</b> Fastest path via OpenStreetMap + offline fallback</li>
+<li><b>📱 Smart Alerts:</b> Trigger alerts within 300m radius</li>
+<li><b>🔌 IoT Telemetry:</b> ESP32 streams live traffic data via MQTT</li>
+<li><b>🗄️ Data Logging:</b> SQLite-based mission tracking</li>
+<li><b>📄 Reports:</b> Auto-generated mission summaries</li>
+</ul>
+
+<hr>
+
+<h2>🏗️ System Architecture</h2>
+
+<table align="center" border="1" cellpadding="10" cellspacing="0">
+<tr>
+<th>Component</th>
+<th>Description</th>
+</tr>
+
+<tr>
+<td><b>Frontend</b></td>
+<td>Dashboard with live tracking, alerts, and ETA</td>
+</tr>
+
+<tr>
+<td><b>Backend</b></td>
+<td>Node.js APIs, authentication, and logging</td>
+</tr>
+
+<tr>
+<td><b>ESP32 Node</b></td>
+<td>Traffic monitoring using IR sensors + MQTT</td>
+</tr>
+
+</table>
+
+<hr>
+
+<h2>🛠️ Tech Stack</h2>
+
+<h3>Frontend</h3>
+<ul>
+<li>HTML, CSS, JavaScript</li>
+<li>Tailwind CSS</li>
+<li>Leaflet.js</li>
+<li>MQTT.js</li>
+</ul>
+
+<h3>Backend</h3>
+<ul>
+<li>Node.js</li>
+<li>Express.js</li>
+<li>SQLite3</li>
+</ul>
+
+<h3>Hardware</h3>
+<ul>
+<li>ESP32</li>
+<li>Arduino C++</li>
+<li>MQTT (HiveMQ)</li>
+</ul>
+
+<hr>
+
+<h2>🔌 Hardware Setup</h2>
+
+<table align="center" border="1" cellpadding="10">
+<tr>
+<th>Component</th>
+<th>Pin</th>
+<th>Description</th>
+</tr>
+
+<tr>
+<td>ESP32</td>
+<td>-</td>
+<td>Main controller</td>
+</tr>
+
+<tr>
+<td>IR Sensor (Left)</td>
+<td>GPIO 14</td>
+<td>Obstacle detection</td>
+</tr>
+
+<tr>
+<td>IR Sensor (Middle)</td>
+<td>GPIO 27</td>
+<td>Timing logic</td>
+</tr>
+
+<tr>
+<td>IR Sensor (Right)</td>
+<td>GPIO 26</td>
+<td>Obstacle detection</td>
+</tr>
+
+<tr>
+<td>OLED Display</td>
+<td>SDA 21 / SCL 22</td>
+<td>Local display</td>
+</tr>
+
+</table>
+
+<p align="center">
+<b>Classification Logic:</b><br>
+t &lt; 500ms → 2-Wheeler <br>
+500ms ≤ t &lt; 1200ms → LMV <br>
+t ≥ 1200ms → Heavy Vehicle
+</p>
+
+<hr>
+
+<h2>🚀 Getting Started</h2>
+
+<pre>
+git clone https://github.com/yourusername/ResQ-Path.git
 cd ResQ-Path
-
-
-Install Node dependencies:
-
-npm install express sqlite3 cors body-parser
-
-
-Start the Backend Server:
-
+npm install
 node server.js
+</pre>
+
+<p>Open: <b>http://localhost:3000</b></p>
+
+<hr>
+
+<h2>🕹️ Usage Flow</h2>
+
+<ol>
+<li>Login with driver details</li>
+<li>Select route and hospital</li>
+<li>Start emergency run</li>
+<li>Receive smart alerts</li>
+<li>View live IoT data</li>
+<li>Generate report</li>
+</ol>
+
+<hr>
+
+<h2>🔭 Future Scope</h2>
+
+<ul>
+<li>🚦 Traffic Light Automation (V2I)</li>
+<li>🏙️ Smart City Integration</li>
+<li>🤖 AI Traffic Prediction</li>
+</ul>
+
+<hr>
+
+<h2>🤝 Contributing</h2>
+
+<p>Pull requests are welcome. For major changes, open an issue first.</p>
+
+<hr>
 
 
-The server will automatically create the ambulance_data.db SQLite file.
-
-Access the Application:
-Open your browser and navigate to: http://localhost:3000
-
-🕹️ Usage Flow
-
-Authentication: Enter driver details (Name, Phone, Vehicle ID) on the initial login screen.
-
-Mission Planning: Select the pickup zone, destination hospital, and patient severity. Click Calculate Route.
-
-Deployment: The system will draw the optimal route and automatically deploy virtual police checkpoints.
-
-Emergency Run: Click Start. Watch the ambulance traverse the route while the HUD updates dynamically.
-
-Smart Alerts: As the ambulance approaches a checkpoint (<300m), observe the simulated smartphone pop-up on the left.
-
-Live Telemetry: Click Live Count Data to view the real-time MQTT feed coming from your ESP32 hardware.
-
-Reporting: Upon arrival, the system redirects to a detailed, printable mission report.
-
-🔭 Future Scope (B2B & B2G Scaling)
-
-Traffic Light Pre-emption: Upgrading from smartphone alerts to automated V2I (Vehicle-to-Infrastructure) traffic light switching via LoRaWAN.
-
-Smart City ICCC Integration: Integrating the dashboard API directly into municipal Integrated Command and Control Centers.
-
-Predictive Analytics: Utilizing machine learning on the collected MQTT traffic data to suggest inherently less-congested routes based on time-of-day.
-
-🤝 Contributing
-
-Contributions, issues, and feature requests are welcome! Feel free to check the issues page.
-
-📜 License
-
-Distributed under the MIT License. See LICENSE for more information.
 
 <div align="center">
-<i>Developed with ❤️ for safer cities.</i>
+
+<h3>❤️ Developed for Safer Cities</h3>
+
 </div>
-
-
-
-
-echo "# ResQ-Path" >> README.md
-git init
-git add README.md
-git commit -m "first commit"
-git branch -M main
-git remote add origin https://github.com/meloonalbertpinto/ResQ-Path.git
-git push -u origin main
